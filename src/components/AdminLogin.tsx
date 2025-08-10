@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { loginAdmin } from '../services/api';
+import { authLogin } from '../services/api';
 
 // Nuevo componente para login de administrador
 const AdminLogin = () => {
@@ -15,14 +15,9 @@ const AdminLogin = () => {
     setError('');
     setLoading(true);
     try {
-      const data = await loginAdmin(email, password);
+  const data = await authLogin(email, password);
       setLoading(false);
-      if (data.token) {
-        localStorage.setItem('adminToken', data.token);
-        navigate('/admin-panel');
-      } else {
-        setError('No se recibió token de autenticación');
-      }
+  if (data?.ok) navigate('/admin-panel');
     } catch (err) {
       setLoading(false);
       if (err instanceof Error) {

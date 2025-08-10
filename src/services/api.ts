@@ -74,10 +74,10 @@ export const tramitarCarro = async (carroId: string) => {
 };
 
 export const updateCarro = async (carroId: string | number, data: { descripcion?: string; observaciones?: string; concepto?: string }) => {
-  const token = localStorage.getItem('adminToken');
   const response = await fetch(`${API_BASE_URL}/carro/${carroId}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', 'x-admin-token': token || '' },
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(data)
   });
   if (!response.ok) throw new Error('Error al actualizar el carro');
@@ -134,20 +134,19 @@ export const crearCiudadano = async (data: {
 
 // Eliminar ADMIN_SESSION_SECRET y usar token seguro
 export const eliminarCiudadano = async (id: number) => {
-  const token = localStorage.getItem('adminToken');
   const response = await fetch(`${API_BASE_URL}/ciudadanos/${id}`, {
     method: 'DELETE',
-    headers: { 'x-admin-token': token || '' }
+    credentials: 'include'
   });
   if (!response.ok) throw new Error('Error al eliminar ciudadano');
   return response.json();
 };
 
 export const actualizarCiudadano = async (id: number, data: Partial<{ nombre: string; apellido: string; cedula: string; }>) => {
-  const token = localStorage.getItem('adminToken');
   const response = await fetch(`${API_BASE_URL}/editciudadano/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', 'x-admin-token': token || '' },
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(data)
   });
   if (!response.ok) throw new Error('Error al actualizar ciudadano');
@@ -161,10 +160,7 @@ export const fetchCarrosByCiudadano = async (ciudadanoId: string) => {
 };
 
 export const fetchCarrosTramitadosByCiudadano = async (ciudadanoId: string) => {
-  const token = localStorage.getItem('adminToken');
-  const response = await fetch(`${API_BASE_URL}/carro/tramitados/${ciudadanoId}`, {
-    headers: { 'x-admin-token': token || '' }
-  });
+  const response = await fetch(`${API_BASE_URL}/carro/tramitados/${ciudadanoId}`, { credentials: 'include' });
   if (!response.ok) throw new Error('Error al cargar los carros tramitados');
   return response.json();
 };
@@ -182,20 +178,63 @@ export const fetchDetallesPorProducto = async (productoId: string) => {
   return response.json();
 };
 
-// Login de administrador
-export const loginAdmin = async (email: string, password: string) => {
-  const response = await fetch(`${API_BASE_URL}/admin/login`, {
+// Auth API (cookie-based)
+export const authRegister = async (body: { email: string; password: string; nombre?: string; apellido?: string; rol?: 'cliente' | 'vendedor' | 'administrador' }) => {
+  const res = await fetch(`${API_BASE_URL}/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error de registro');
+  return data;
+};
+
+export const authLogin = async (email: string, password: string) => {
+  const res = await fetch(`${API_BASE_URL}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ email, password }) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error de autenticación');
+  return data as { ok: true; user: { id: number; email: string; rol: string; nombre?: string; apellido?: string } };
+};
+
+export const authLogout = async () => {
+  await fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST', credentials: 'include' });
+};
+
+export const authMe = async () => {
+  const res = await fetch(`${API_BASE_URL}/auth/me`, { credentials: 'include' });
+  return res.json() as Promise<{ authenticated: boolean; user?: { id: number | string; email: string; rol: string; name?: string } }>;
+};
+
+export const passwordRequest = async (email: string) => {
+  const res = await fetch(`${API_BASE_URL}/auth/password/request`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
+    body: JSON.stringify({ email })
   });
-  if (!response.ok) {
-    const data = await response.json();
-    throw new Error(data.error || 'Error de autenticación');
-  }
-  const data = await response.json();
-  if (data.token) {
-    localStorage.setItem('adminToken', data.token);
-  }
+  return res.json();
+};
+
+export const passwordReset = async (token: string, password: string) => {
+  const res = await fetch(`${API_BASE_URL}/auth/password/reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, password })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'No se pudo restablecer la contraseña');
+  return data;
+};
+
+export const getProfile = async () => {
+  const res = await fetch(`${API_BASE_URL}/auth/profile`, { credentials: 'include' });
+  return res.json() as Promise<{ user?: { id: number | string; email: string; nombre?: string; apellido?: string; rol: string } }>;
+};
+
+export const updateProfile = async (body: { nombre?: string; apellido?: string }) => {
+  const res = await fetch(`${API_BASE_URL}/auth/profile`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'No se pudo actualizar el perfil');
   return data;
 };

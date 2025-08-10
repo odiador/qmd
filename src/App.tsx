@@ -12,6 +12,8 @@ import AdminPanel from './components/AdminPanel';
 import DetalleCiudadano from './components/DetalleCiudadano';
 import NuevoCiudadano from './components/NuevoCiudadano';
 import VerCiudadano from './components/VerCiudadano';
+import Register from './components/Register';
+import PasswordResetRequest from './components/PasswordResetRequest';
 
 function setCookie(name: string, value: string, days = 7) {
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
@@ -56,7 +58,10 @@ function MainApp() {
   const cerrarSesion = () => {
     setCiudadanoId('');
     setCarroId('');
-    navigate('/login');
+    // best-effort logout for admin cookie
+    fetch(`${import.meta.env.VITE_API_BASE_URL}/auth/logout`, { method: 'POST', credentials: 'include' }).finally(() => {
+      navigate('/login');
+    });
   };
 
   return (
@@ -82,6 +87,8 @@ function MainApp() {
             <Route path="/admin-panel" element={<AdminPanel />} />
             <Route path="/admin-panel/ciudadano/nuevo" element={<NuevoCiudadano />} />
             <Route path="/admin-panel/ciudadano/:id" element={<DetalleCiudadanoWrapper />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot" element={<PasswordResetRequest />} />
             <Route path="/ciudadano/:id/ver" element={<VerCiudadanoWrapper />} />
             <Route path="*" element={<Navigate to={ciudadanoId ? '/productos' : '/login'} />} />
           </Routes>

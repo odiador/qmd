@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaChevronUp } from 'react-icons/fa';
-import { fetchCiudadanos } from '../services/api';
+import { authMe, fetchCiudadanos } from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface Ciudadano {
@@ -23,16 +23,20 @@ const AdminPanel = () => {
   // Aquí puedes agregar más estados para otras funciones admin
 
   useEffect(() => {
-    // Verificar token de admin en localStorage en lugar de cookie
-    const adminToken = localStorage.getItem('adminToken');
-    if (!adminToken) {
-      navigate('/admin-login');
-      return;
-    }
-    fetchCiudadanos()
-      .then(setCiudadanos)
-      .catch(() => setError('Error al cargar ciudadanos'))
-      .finally(() => setLoading(false));
+    let active = true;
+    (async () => {
+      const me = await authMe();
+      if (!active) return;
+      if (!me.authenticated || (me.user?.rol !== 'administrador' && me.user?.rol !== 'vendedor')) {
+        navigate('/admin-login');
+        return;
+      }
+      fetchCiudadanos()
+        .then((d) => active && setCiudadanos(d))
+        .catch(() => active && setError('Error al cargar ciudadanos'))
+        .finally(() => active && setLoading(false));
+    })();
+    return () => { active = false; };
   }, [navigate]);
 
   // Función para ir a la página de detalle del ciudadano
